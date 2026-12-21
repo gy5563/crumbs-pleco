@@ -1,76 +1,158 @@
-# crumbs-pleco
+<h1 align="center">crumbs-pleco</h1>
 
-A pleco is the bottom-feeder that cleans what settles at the bottom of the tank. `crumbs-pleco` does the same for an uninstalled app: it sweeps the places apps leave crumbs across **macOS, Windows and Linux**, lists every candidate with confidence, size, owner and risk notes, then moves only the files you explicitly approve to the OS Trash / Recycle Bin.
+<p align="center">
+  <b>Follows the crumbs an uninstalled app leaves behind — and trashes only what you pick.</b><br>
+  A cross-platform Agent Skill that scans macOS, Windows and Linux for an app's leftover files, ranks every hit by confidence, and moves approved paths to the OS Trash or Recycle Bin.
+</p>
 
-It ships as a [Hermes Agent](https://github.com/NousResearch/hermes-agent) skill (`SKILL.md`) plus a dependency-free Python 3.9+ stdlib CLI (`scripts/crumbs_pleco.py`).
+<p align="center">
+  <a href="#install"><img src="https://img.shields.io/badge/Agent_Skills-open_standard-18181b?style=flat-square" alt="Agent Skills open standard"></a>
+  <a href="#quick-start"><img src="https://img.shields.io/badge/Python-%E2%89%A5_3.9-18181b?style=flat-square" alt="Python 3.9 or later"></a>
+  <a href="#showcase"><img src="https://img.shields.io/badge/Platforms-macOS_%C2%B7_Windows_%C2%B7_Linux-16a34a?style=flat-square" alt="macOS, Windows and Linux"></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-18181b?style=flat-square" alt="MIT license"></a>
+</p>
 
-## Iron rule
+<p align="center">
+  <a href="#showcase">Showcase</a> ·
+  <a href="#quick-start">Quick Start</a> ·
+  <a href="#how-it-works">How It Works</a> ·
+  <a href="#install">Install</a> ·
+  <a href="#prompts-to-try">Prompts to Try</a>
+</p>
 
-**A scan never deletes.** `scan` is always a dry run; `trash` only moves exact paths you name. Every scan is printed as a review table first so you decide what goes.
+<p align="center">
+  <img src="./assets/demo.gif" width="820" alt="Terminal demo: crumbs_pleco.py scans a removed Spotify app and lists 10 leftovers ranked HIGH and MEDIUM with sizes and risk notes" />
+</p>
 
-## Quick start
+<p align="center">
+  <sub><b>Real scan run</b> — <code>python3 scripts/crumbs_pleco.py scan "Spotify" --bundle-id com.spotify.client</code> against a throwaway demo fixture.<br>One command lists every leftover with confidence, size, owner and risk notes before anything is touched.</sub>
+</p>
 
-```bash
-# dry-run scan (macOS, Windows, Linux)
-python3 scripts/crumbs_pleco.py scan "Spotify"
+---
 
-# app already removed / non-obvious id
-python3 scripts/crumbs_pleco.py scan "Arc" --bundle-id company.thebrowser.Browser --vendor thebrowser
+## Showcase
 
-# machine-readable output / list scan roots
-python3 scripts/crumbs_pleco.py scan "Spotify" --json
-python3 scripts/crumbs_pleco.py where
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="./assets/scan-macos.webp"><img src="./assets/scan-macos.webp" width="400" alt="macOS scan report with 10 leftover rows ranked HIGH and MEDIUM" /></a><br>
+      <b>macOS — Library sweep</b><br>
+      <sub>Application Support, Caches, plists, LaunchAgents, Group Containers and Documents — classified and sized.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="./assets/scan-windows.webp"><img src="./assets/scan-windows.webp" width="400" alt="Windows scan report listing AppData, Program Files, ProgramData and Packages leftovers" /></a><br>
+      <b>Windows — AppData + Program Files</b><br>
+      <sub>Roaming/Local AppData, Program Files, ProgramData, Startup and MSIX Packages; system rows flagged for Administrator.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="./assets/scan-linux.webp"><img src="./assets/scan-linux.webp" width="400" alt="Linux scan report listing XDG, Flatpak, autostart and systemd user unit leftovers" /></a><br>
+      <b>Linux — XDG + Flatpak + systemd</b><br>
+      <sub>XDG config, cache, share, state, Flatpak, autostart, systemd user units, /opt and /usr/share.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="./assets/trash-verify.webp"><img src="./assets/trash-verify.webp" width="400" alt="Terminal showing two approved paths moved to Trash and a follow-up scan reporting fewer leftovers" /></a><br>
+      <b>Trash → verify</b><br>
+      <sub>Approved paths move to the OS Trash or Recycle Bin, then a second scan shows what remains.</sub>
+    </td>
+  </tr>
+</table>
 
-# move approved leftovers to Trash / Recycle Bin
-python3 scripts/crumbs_pleco.py trash "<path1>" "<path2>"
+---
 
-# self-test against throwaway fixture trees (any OS)
-python3 scripts/selftest.py
+## Quick Start
+
+Requires **Python 3.9+** (standard library only — nothing to install).
+
+```sh
+git clone https://github.com/gy5563/crumbs-pleco.git ~/.hermes/skills/system/crumbs-pleco
+python3 ~/.hermes/skills/system/crumbs-pleco/scripts/crumbs_pleco.py scan "Spotify"
 ```
 
-Install as a Hermes skill:
+Then ask your agent:
 
-```bash
-cp -R . ~/.hermes/skills/system/crumbs-pleco
+```text
+"Clean up the leftover files from an app I already uninstalled"
 ```
 
-## What it scans
+Or run the scanner directly:
 
-| OS | Roots |
-|----|-------|
+| Command | What it does |
+| --- | --- |
+| `crumbs_pleco.py scan "App Name"` | Dry-run report — lists every candidate, never deletes |
+| `crumbs_pleco.py scan "App" --bundle-id <id> --vendor <name>` | Adds id/vendor hints when the app is already gone |
+| `crumbs_pleco.py scan "App" --json` | Machine-readable report |
+| `crumbs_pleco.py trash "<path1>" "<path2>"` | Moves explicitly approved paths to Trash / Recycle Bin |
+| `crumbs_pleco.py where` | Lists the scan roots that exist on this machine |
+| `python3 scripts/selftest.py` | Runs the scanner against throwaway fixture trees (macOS, Windows, Linux profiles) |
+
+## How It Works
+
+- **Iron rule: scan never deletes** — every run is a dry-run review table; `trash` only accepts exact paths you name.
+- **Notices what's still installed** — macOS `Info.plist` bundles, Windows registry uninstall keys, Linux `.desktop` files, dpkg/rpm/pacman, Flatpak and Snap, so installed apps aren't reported as leftovers.
+- **Confidence + risk notes** — HIGH / MEDIUM / LOW tiers; shared vendor folders are protected, `Documents` hits are capped at MEDIUM, iCloud data and kext/driver/HAL plug-ins at LOW, Windows registry keys are reported but never auto-deleted.
+- **Reversible cleanup per OS** — `~/.Trash` on macOS, FreeDesktop `.trashinfo` on Linux, Recycle Bin via PowerShell on Windows, behind an allowlist that refuses scan roots, protected system names and root-owned POSIX files.
+- **Zero dependencies** — one Python 3.9+ stdlib script; a self-test exercises all three OS profiles against temporary fixtures.
+
+## Install
+
+This repository follows the open [Agent Skills](https://agentskills.io) format (`SKILL.md` + bundled `scripts/` and `references/`).
+
+| Agent | Install Command |
+| --- | --- |
+| **Hermes Agent** | `git clone https://github.com/gy5563/crumbs-pleco.git ~/.hermes/skills/system/crumbs-pleco` |
+| **Claude Code** | `git clone https://github.com/gy5563/crumbs-pleco.git ~/.claude/skills/crumbs-pleco` |
+| **Codex** | `git clone https://github.com/gy5563/crumbs-pleco.git ~/.agents/skills/crumbs-pleco` |
+| **Generic / Local** | `git clone https://github.com/gy5563/crumbs-pleco.git <your-skills-dir>/crumbs-pleco` |
+
+## Prompts to Try
+
+```text
+Scan my Mac for leftover files from an app I already uninstalled, show me the list first.
+Clean up the remnants of Spotify across AppData, Program Files and Documents on Windows.
+Find everything the Zoom app left behind on Linux and let me choose what to trash.
+```
+
+## Architecture
+
+<details>
+<summary><strong>Repository layout &amp; workflow</strong></summary>
+
+```text
+crumbs-pleco/
+├── SKILL.md                        # Agent procedure: scan → review → approve → trash → verify
+├── scripts/
+│   ├── crumbs_pleco.py             # Cross-platform scanner + safe Trash mover (stdlib only)
+│   └── selftest.py                 # Fixture tests for macOS, Windows and Linux profiles
+├── references/
+│   └── platform-paths.md           # Scan roots, ID sources, confidence rules, trash mechanics
+└── assets/                         # Demo GIF and scan-report cards used in this README
+```
+
+</details>
+
+<details>
+<summary><strong>What each scan covers</strong></summary>
+
+| Platform | Roots |
+| --- | --- |
 | **macOS** | `~/Library` (Application Support, Caches, Preferences, Containers, Group Containers, LaunchAgents, Logs, WebKit, HTTPStorages, Audio plug-ins…), `/Library`, `~/Documents`, `~/Applications`, `~/.config` / `~/.cache` / `~/.local`, CLI bin dirs, home dotfiles |
-| **Windows** | `AppData` (Roaming / Local / Programs / Packages), `ProgramData`, `Program Files`, `Program Files (x86)`, `Documents`, Startup folders, home dotfiles, registry keys under `HKCU`/`HKLM Software` (reported only, never auto-deleted) |
-| **Linux** | `~/.config`, `~/.cache`, `~/.local/{share,state,bin}`, `~/Documents`, `~/.config/autostart`, systemd user/system units, Flatpak `~/.var/app`, Snap, `/opt`, `/usr/share`, `/etc`, `/var/cache` |
+| **Windows** | AppData (Roaming, Local, Programs, Packages), ProgramData, Program Files, Program Files (x86), Documents, Startup folders, home dotfiles, `HKCU`/`HKLM` Software registry keys (reported only) |
+| **Linux** | `~/.config`, `~/.cache`, `~/.local/{share,state,bin}`, `~/Documents`, `~/.config/autostart`, systemd units, Flatpak `~/.var/app`, Snap, `/opt`, `/usr/share`, `/etc`, `/var/cache` |
 
-Installed apps are auto-detected (macOS `Info.plist`, Windows registry uninstall keys, Linux `.desktop` / dpkg / rpm / pacman / Flatpak / Snap) so they are not reported as leftovers. Shared vendor folders (`Google`, `Microsoft`, `Spotify AB`…) are protected and recursed one level for the specific app child.
+</details>
 
-## Confidence levels
+<details>
+<summary><strong>Troubleshooting</strong></summary>
 
-- **HIGH** — bundle/desktop id match, exact app name (≥4 chars), reverse-DNS segment, multi-token phrase, install location of a still-installed app
-- **MEDIUM** — short names, single-token matches, vendor-level matches, CLI binaries, `Documents`, MSIX `Packages`, registry keys, Temp
-- **LOW** — shared vendor folders, shared Group Containers, iCloud `Mobile Documents`, kexts / drivers / HAL plug-ins
+- **Scan returns few or no hits for a deleted app:** add `--bundle-id <id>` (macOS bundle id, Linux desktop id or Flatpak id) or `--vendor <name>` (Windows publisher), then re-run.
+- **A path is skipped as root-owned / system location:** that item needs `sudo` or an Administrator shell — the SKILL procedure covers that step; `trash` deliberately refuses it.
+- **`~/Library/Cookies` or another folder is listed as skipped:** macOS TCC blocked reading it; grant Full Disk Access or clean that folder manually.
+- **Need to verify the script on your machine:** run `python3 scripts/selftest.py` — it builds throwaway fixtures in a temp directory and never touches real user files.
 
-Risk notes are attached per finding (unload startup entry first, root/Administrator needed, registry backup, Documents caution, vendor uninstaller preferred).
-
-## Trash mechanics
-
-| OS | Destination |
-|----|-------------|
-| macOS | `~/.Trash` |
-| Linux | `~/.local/share/Trash/{files,info}` with `.trashinfo` |
-| Windows | Recycle Bin via built-in PowerShell |
-
-A safety allowlist refuses scan roots, protected system folder names, and root-owned POSIX files (handle those with an explicit sudo step).
-
-## Repository layout
-
-```
-SKILL.md                    Hermes skill: procedure, pitfalls, verification
-scripts/crumbs_pleco.py     scanner + trash mover (stdlib only)
-scripts/selftest.py         fixture tests for all three OS profiles
-references/platform-paths.md  scan roots, ID sources, safety rules per OS
-```
+</details>
 
 ## License
 
-MIT
+Distributed under the MIT License. See [LICENSE](./LICENSE) for details.
