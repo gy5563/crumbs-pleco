@@ -166,3 +166,5 @@ crumbs-pleco/
 ## License
 
 Distributed under the MIT License. See [LICENSE](./LICENSE) for details.
+
+Crafted with [readme-craft](https://github.com/gy5563/readme-craft) 👻
