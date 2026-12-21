@@ -66,9 +66,11 @@
 Requires **Python 3.9+** (standard library only — nothing to install).
 
 ```sh
-git clone https://github.com/gy5563/crumbs-pleco.git ~/.hermes/skills/system/crumbs-pleco
-python3 ~/.hermes/skills/system/crumbs-pleco/scripts/crumbs_pleco.py scan "Spotify"
+git clone https://github.com/gy5563/crumbs-pleco.git
+python3 crumbs-pleco/scripts/crumbs_pleco.py scan "Spotify"
 ```
+
+Installing into Hermes Agent? See [Install](#install) — if the skill folder already exists, use the update commands there instead of cloning over it.
 
 Then ask your agent:
 
@@ -105,6 +107,14 @@ This repository follows the open [Agent Skills](https://agentskills.io) format (
 | **Claude Code** | `git clone https://github.com/gy5563/crumbs-pleco.git ~/.claude/skills/crumbs-pleco` |
 | **Codex** | `git clone https://github.com/gy5563/crumbs-pleco.git ~/.agents/skills/crumbs-pleco` |
 | **Generic / Local** | `git clone https://github.com/gy5563/crumbs-pleco.git <your-skills-dir>/crumbs-pleco` |
+
+> **Updating an existing install:** `git clone` into a folder that already exists fails with `destination path ... already exists`. If `~/.hermes/skills/system/crumbs-pleco` is already a git clone, update it with `git -C ~/.hermes/skills/system/crumbs-pleco pull`. If it is a plain copy (or the clone above failed for that reason), refresh it with:
+
+```sh
+git clone https://github.com/gy5563/crumbs-pleco.git /tmp/crumbs-pleco
+cp -R /tmp/crumbs-pleco/. ~/.hermes/skills/system/crumbs-pleco/
+rm -rf /tmp/crumbs-pleco
+```
 
 ## Prompts to Try
 

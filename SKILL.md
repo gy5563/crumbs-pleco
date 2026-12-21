@@ -33,6 +33,7 @@ A pleco is the bottom-feeder that cleans what settles at the bottom of the tank.
   - Linux -> FreeDesktop trash `~/.local/share/Trash/{files,info}` (writes `.trashinfo`)
   - Windows -> Recycle Bin via built-in PowerShell `Microsoft.VisualBasic.FileIO.FileSystem`
 - No admin rights needed for user-owned files; system locations (macOS `/Library`, Linux `/opt` `/etc` `/usr`, Windows `Program Files` / `ProgramData`) are flagged for sudo / Administrator.
+- Self-test: `python3 ~/.hermes/skills/system/crumbs-pleco/scripts/selftest.py` builds throwaway fixture trees for all three OS profiles and never touches real user files.
 
 ## Procedure
 
@@ -175,6 +176,8 @@ python3 ~/.hermes/skills/system/crumbs-pleco/scripts/selftest.py
 - **System/kernel extensions, VPNs, virtualizers, antivirus:** never manually `rm -rf` `/Library/Extensions`, `/Library/SystemExtensions`, Windows drivers, or `ParrotAudioPlugin`-style HAL drivers — use the vendor's official uninstaller or `systemextensionsctl`.
 - **`--platform` is a test hook:** the script auto-detects the OS; `--platform macos|windows|linux` exists only for fixture/self-tests. Do not use it to scan one OS with another OS's rules.
 - **CLI tools sharing app data:** e.g. Antigravity's `agy` CLI keeps credentials in `~/Library/Application Support/Antigravity` even without the desktop app — check whether a CLI is still installed before deleting a HIGH hit.
+- **Verifying trashes on macOS:** `ls ~/.Trash` can return `Operation not permitted` even after the helper moved files successfully — verify with the helper's `TRASH …` lines plus a follow-up `scan`, not by listing `~/.Trash`.
+- **Demo / screenshot runs:** to show scan output in docs without exposing real data, point the script at a throwaway fixture tree (`HOME=…` plus `--platform linux|windows` and the matching `USERPROFILE`/`APPDATA`/`XDG_*` overrides), keep fixture paths short, and caption generated visuals as demo-fixture runs.
 
 ## Verification
 
