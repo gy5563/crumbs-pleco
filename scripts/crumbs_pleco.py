@@ -958,7 +958,8 @@ class WindowsPlatform(Platform):
             line = line.strip()
             if not line:
                 continue
-            cols = [c.strip('"') for c in next(_csv_reader([line]), [])]
+            rows = _csv_reader([line])
+            cols = [c.strip('"') for c in (rows[0] if rows else [])]
             if len(cols) < 2:
                 continue
             image, pid = cols[0], cols[1]
