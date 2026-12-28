@@ -1,7 +1,7 @@
 ---
 name: crumbs-pleco
 description: "Use when cleaning up leftover files from removed apps."
-version: 0.2.0
+version: 0.3.0
 author: laalaasaur, Hermes Agent
 license: MIT
 platforms: [macos, windows, linux]
@@ -22,12 +22,13 @@ A pleco is the bottom-feeder that cleans what settles at the bottom of the tank.
 - User gives an app name and wants leftover/residual files found and removed (macOS, Windows or Linux)
 - User already uninstalled the app (dragged to Trash, Settings > Apps, apt/flatpak/snap remove) and wants a complete cleanup
 - User wants to scan folders like Library / AppData / Program Files / Program Files (x86) / ProgramData / Documents / user home for an app's remnants
-- **Don't use for:** removing OS built-in apps (Safari, Edge, Windows Store, GNOME system apps), generic disk cleanup with no target app, or iOS/Android
+- User does not know which app left the files, or asks for a "full scan" / 「全扫描」 / 「孤儿残留」: run the orphan scan (`scripts/orphan_scan.py`), which flags scan-root entries that match no installed app or CLI tool, then review/confirm/trash them with the exact same rules as a named-app scan
+- **Don't use for:** removing OS built-in apps (Safari, Edge, Windows Store, GNOME system apps), generic disk cleanup (emptying dev/CLI caches with no app-leftover target — the orphan scan keeps those in a LOW info bucket), or iOS/Android
 
 ## Prerequisites
 
 - **Python 3.9+** standard library only (no pip packages, no Homebrew). Works on macOS, Windows, Linux.
-- Helper script bundled at `~/.hermes/skills/system/crumbs-pleco/scripts/crumbs_pleco.py`
+- Helper scripts bundled at `~/.hermes/skills/system/crumbs-pleco/scripts/`: `crumbs_pleco.py` (named-app scan + trash), `orphan_scan.py` (no-app-name orphan scan, read-only, reuses the same roots/matcher helpers), `selftest.py`
 - Trash mechanics used by the script:
   - macOS -> `~/.Trash`
   - Linux -> FreeDesktop trash `~/.local/share/Trash/{files,info}` (writes `.trashinfo`)
@@ -83,6 +84,23 @@ If the scan returns 0 or suspiciously few items for a deleted app, add `--bundle
 
 **Done when:** every candidate path is listed with confidence, size, ownership, and risk notes.
 
+### 2b. Orphan scan when there is no app name ("全扫描" / 「孤儿残留」)
+
+When the user cannot name the app (or wants everything cleaned at once), skip step 1 and run the reverse matcher. It reuses the same scan roots, sizes, owner labels and trash helper, and **never deletes**:
+
+```bash
+python3 ~/.hermes/skills/system/crumbs-pleco/scripts/orphan_scan.py --known "<still-used-cli-name>" --json /tmp/orphans.json
+```
+
+- It enumerates every top-level entry in the scan roots (skips `Documents`, iCloud `Mobile Documents`, and OS-owned names: `com.apple.*`, `group.*.apple*`, UUID sandbox dirs, Apple daemon dirs, `org.cups.*`...) and matches each against installed apps' bundle ids / names / vendors, CLI binaries in the bin dirs, and known dev caches.
+- `--known NAME` (repeatable) marks data dirs still used by a CLI tool as in use (e.g. `Antigravity` for the `agy` CLI, `~/.cache/antigravity`) — pass the ones the user confirms are still used, or mention them as excluded.
+- Confidence: `HIGH` = reverse-DNS/bundle-id-style name (`liren.project-graph`) or a LaunchAgent plist whose `Label` matches no installed app; `MEDIUM` = plain-name folder not tied to any installed app/CLI; `LOW` = CLI/dev caches (`ms-playwright`, `electron`, `uv`, `gh`… listed only with `--include-low`, info only — not app orphans).
+- `--include-system` adds `/Library`, `/etc`, `ProgramData`... (off by default; OS noise there is high and needs sudo). Flag `--platform` is the same test-only hook as in `crumbs_pleco.py`.
+- Before presenting, inspect the candidates' contents to identify the removed app (e.g. a `.fcproj` Auto-Save file means user project data, `config.toml`/logs name the tool, `liren.project-graph` = LiRenTech Project Graph, `craft-*`/`FilmCraft` = ArtCraft suite). Report identity + warning per row.
+- Review + confirmation + trash exactly as in step 3/4; `crumbs_pleco.py trash` accepts these paths because they are children of scan roots.
+
+**Done when:** candidates are grouped HIGH/MEDIUM/LOW with identities/warnings, and the user picked the exact paths to trash.
+
 ### 3. Present the review table and get explicit confirmation
 
 Present the scan results to the user grouped by confidence (`HIGH`, `MEDIUM`, `LOW`) with paths, sizes, owners, and warnings:
@@ -118,7 +136,7 @@ Execute only what the user approved, in this exact order:
    python3 ~/.hermes/skills/system/crumbs-pleco/scripts/crumbs_pleco.py trash "<path1>" "<path2>" ...
    ```
    The helper enforces an allowlist (only children/grandchildren of scan roots), refuses protected names, refuses scan roots/system dirs, and refuses root-owned POSIX files (use sudo step below).
-4. **Clear in-memory preference cache** (macOS, if a bundle ID was cleaned): `defaults delete <bundle-id> 2>/dev/null || true`
+4. **Clear in-memory preference cache** (macOS, if a bundle ID / plist was cleaned): `defaults delete <bundle-id> 2>/dev/null || true` — for a legacy plain-name plist (`MiniLauncher.plist`) the domain is the filename stem (`defaults delete MiniLauncher`).
 5. **Remove approved root-/admin-owned files and receipts** (only if present and approved):
    - macOS/Linux: `sudo rm -rf <exact-approved-path>`; macOS receipts `sudo pkgutil --forget <pkg-id>`
    - Windows: elevated PowerShell `Remove-Item -LiteralPath '<exact path>' -Recurse -Force`; uninstall leftovers from Program Files may need admin
@@ -158,6 +176,9 @@ python3 ~/.hermes/skills/system/crumbs-pleco/scripts/crumbs_pleco.py trash "$HOM
 
 # 6. Self-test the scanner against throwaway fixture trees (any OS)
 python3 ~/.hermes/skills/system/crumbs-pleco/scripts/selftest.py
+
+# 7. Orphan scan: entries in the scan roots tied to no installed app (read-only)
+python3 ~/.hermes/skills/system/crumbs-pleco/scripts/orphan_scan.py --known <still-used-cli-dir> --json /tmp/orphans.json
 ```
 
 ## Pitfalls
@@ -176,14 +197,20 @@ python3 ~/.hermes/skills/system/crumbs-pleco/scripts/selftest.py
 - **System/kernel extensions, VPNs, virtualizers, antivirus:** never manually `rm -rf` `/Library/Extensions`, `/Library/SystemExtensions`, Windows drivers, or `ParrotAudioPlugin`-style HAL drivers — use the vendor's official uninstaller or `systemextensionsctl`.
 - **`--platform` is a test hook:** the script auto-detects the OS; `--platform macos|windows|linux` exists only for fixture/self-tests. Do not use it to scan one OS with another OS's rules.
 - **CLI tools sharing app data:** e.g. Antigravity's `agy` CLI keeps credentials in `~/Library/Application Support/Antigravity` even without the desktop app — check whether a CLI is still installed before deleting a HIGH hit.
+- **Approved CLI/package paths outside the trash allowlist:** `crumbs_pleco.py trash` only accepts children/grandchildren of its configured scan roots, so global package dirs (e.g. `~/.local/lib/node_modules/<pkg>`) are rejected — move approved user-owned paths reversibly into the OS Trash (collision-safe rename into `~/.Trash` on macOS) instead of falling back to `rm -rf`.
+- **Editor and agent config leftovers:** removing a CLI or coding agent often leaves references in editor configs (e.g. `~/.config/zed/settings.json`), skills, or memory — strip only the removed tool's entry while preserving sibling vendor settings (such as unrelated API or completion configs).
 - **Verifying trashes on macOS:** `ls ~/.Trash` can return `Operation not permitted` even after the helper moved files successfully — verify with the helper's `TRASH …` lines plus a follow-up `scan`, not by listing `~/.Trash`.
 - **Demo / screenshot runs:** to show scan output in docs without exposing real data, point the script at a throwaway fixture tree (`HOME=…` plus `--platform linux|windows` and the matching `USERPROFILE`/`APPDATA`/`XDG_*` overrides), keep fixture paths short, and caption generated visuals as demo-fixture runs.
+- **Orphan scan noise:** macOS system dirs share the Library roots (`AddressBook`, `Animoji`, `CloudKit`, `GeoServices`, `familycircled`, `group.com.apple.*`, UUID folders in `Application Scripts`, `/Library/Application Support/Logic`) — `orphan_scan.py` ignores a curated `SYSTEM_NAMES` set + `com.apple`/`group.`-stripped id patterns; extend `SYSTEM_NAMES` when a new OS folder shows up instead of reporting it. `~/Library/Cookies` is TCC-blocked and lands in Skipped (expected, verify via the helper's output, not `ls`).
+- **Orphan scan dev caches are not app orphans:** `~/Library/Caches/{ms-playwright,electron,typescript,bun,pip}`, `~/.cache/{uv,huggingface}`, `~/.config/{gh,zed,…}` belong to CLI/dev tooling — keep them in the LOW bucket (`--include-low`, info only) unless the user says the tool is gone.
+- **Orphan candidates may belong to a STILL-INSTALLED vendor suite:** e.g. `FilmCraft`, `Craft Fonts`, `craft-anything` all come from ArtCraft while `ArtCraft Launcher` remains installed — check the vendor/app relationship and warn; leftover app data can also contain user content (`FilmCraft/Auto-Save/*.fcproj` = user project) that must be called out and never trashed without explicit approval.
+- **Orphan scan identity check before trashing:** peek at each candidate (`config.toml`, logs, `settings.json`, `defaults read <plist>` / `plutil -p`) and a quick web search of reverse-DNS names (`liren.project-graph` = LiRenTech Project Graph, `MiniLauncher` = sasogu/minilauncher) so the user knows what app the orphan came from.
 
 ## Verification
 
 A cleanup is complete when:
 1. Initial dry-run scan was reviewed and explicitly approved by the user.
 2. Approved user-owned items were moved to the OS Trash / Recycle Bin (not hard-deleted) and active LaunchAgents / systemd units / startup entries were unloaded first.
-3. A follow-up `scan` confirms all approved items are gone, with exact count and reclaimed size reported.
+3. A follow-up `scan` confirms all approved items are gone, with exact count and reclaimed size reported. For an orphan cleanup, re-run `orphan_scan.py` with the same flags and confirm `Candidates: 0` (only OS-owned / TCC-skipped rows remain).
 
 See `references/platform-paths.md` for the full list of scan roots per OS, ID sources, and trash/safety mechanics.
