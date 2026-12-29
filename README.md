@@ -6,6 +6,10 @@
 </p>
 
 <p align="center">
+  <b>English</b> · <a href="./README.zh-CN.md">简体中文</a>
+</p>
+
+<p align="center">
   <a href="#install"><img src="https://img.shields.io/badge/Agent_Skills-open_standard-18181b?style=flat-square" alt="Agent Skills open standard"></a>
   <a href="#quick-start"><img src="https://img.shields.io/badge/Python-%E2%89%A5_3.9-18181b?style=flat-square" alt="Python 3.9 or later"></a>
   <a href="#showcase"><img src="https://img.shields.io/badge/Platforms-macOS_%C2%B7_Windows_%C2%B7_Linux-16a34a?style=flat-square" alt="macOS, Windows and Linux"></a>
