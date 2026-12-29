@@ -682,15 +682,15 @@ class LinuxPlatform(Platform):
             if d.is_dir():
                 for e in self._dir_children(d):
                     if not e.name.endswith(".desktop"):
-                        add(AppInfo(name=e.name, path=e.path, ids=(e.name,)))
+                        add(AppInfo(name=e.name, path=str(e), ids=(e.name,)))
         for d in (Path("/var/lib/snapd/snaps"), Path("/snap"), self.home / "snap"):
             if d.is_dir():
                 for e in self._dir_children(d):
                     n = strip_suffixes(e.name)
-                    add(AppInfo(name=n, path=e.path, ids=(n,)))
+                    add(AppInfo(name=n, path=str(e), ids=(n,)))
 
         for opt in self._dir_children(Path("/opt")):
-            add(AppInfo(name=opt.name, path=opt.path))
+            add(AppInfo(name=opt.name, path=str(opt)))
 
         for pkg in self._package_names():
             add(AppInfo(name=pkg, ids=(pkg,)))
