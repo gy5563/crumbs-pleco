@@ -70,12 +70,11 @@
 
 Requires **Python 3.9+** (standard library only — nothing to install).
 
-```sh
-git clone https://github.com/gy5563/crumbs-pleco.git
-python3 crumbs-pleco/scripts/crumbs_pleco.py scan "Spotify"
-```
+Install the skill with the Skills CLI:
 
-Installing into Hermes Agent? See [Install](#install) — if the skill folder already exists, use the update commands there instead of cloning over it.
+```sh
+npx skills add gy5563/crumbs-pleco
+```
 
 Then ask your agent:
 
@@ -83,7 +82,16 @@ Then ask your agent:
 "Clean up the leftover files from an app I already uninstalled"
 ```
 
-Or run the scanner directly:
+Or clone and run the scanner directly:
+
+```sh
+git clone https://github.com/gy5563/crumbs-pleco.git
+python3 crumbs-pleco/scripts/crumbs_pleco.py scan "Spotify"
+```
+
+Installing into Hermes Agent? See [Install](#install) — if the skill folder already exists, use the update commands there instead of cloning over it.
+
+Common commands:
 
 | Command | What it does |
 | --- | --- |
@@ -107,6 +115,7 @@ python3 scripts/crumbs_pleco.py scan "Recordly"
 The report groups candidates into:
 
 - **Still Installed** — the app bundle or install entry is still present; uninstall it first or move it deliberately.
+- **IDs matched / Vendors inferred** — the identifiers and vendor hints used for the match.
 - **Candidate Files** — `HIGH` / `MEDIUM` / `LOW` tiers with owner, size, category, full path and risk notes.
 - **Skipped (Permission Denied)** — paths the process could not read (for example macOS TCC-protected `~/Library/Cookies`).
 - **Running Processes**, **Sibling Apps From Same Vendor**, **Vendor Uninstaller Found** and **Installer / Package Receipts** when relevant.
@@ -170,8 +179,7 @@ See [SKILL.md](./SKILL.md) for the full step-by-step agent procedure and [refere
 - **Notices what's still installed** — macOS `Info.plist` bundles, Windows registry uninstall keys, Linux `.desktop` files, dpkg/rpm/pacman, Flatpak and Snap, so installed apps aren't reported as leftovers.
 - **Confidence + risk notes** — HIGH / MEDIUM / LOW tiers; shared vendor folders are protected, `Documents` hits are capped at MEDIUM, iCloud data and kext/driver/HAL plug-ins at LOW, Windows registry keys are reported but never auto-deleted.
 - **Orphan scan for unknowns** — `orphan_scan.py` enumerates top-level scan-root entries that match no installed app, CLI binary or known dev cache, and marks CLI/dev tools as LOW info-only.
-- **Reversible cleanup per OS** — `~/.Trash` on macOS, FreeDesktop `.trashinfo` on Linux, Recycle Bin via PowerShell on Windows, behind an allowlist that refuses scan roots, protected system names and root-owned POSIX files.
-- **Safe cleanup order** — quit running processes and unload LaunchAgents/systemd units before trashing their files; use vendor uninstallers for VPNs, virtualizers, antivirus and kernel extensions; Windows registry keys must be exported and deleted manually.
+- **Reversible, ordered cleanup** — `~/.Trash` on macOS, FreeDesktop `.trashinfo` on Linux, Recycle Bin via PowerShell on Windows; behind an allowlist that refuses scan roots, protected system names and root-owned POSIX files. Quit processes and unload LaunchAgents/systemd units before trashing their files; Windows registry keys are exported and deleted manually.
 - **Zero dependencies** — Python 3.9+ stdlib scripts; a self-test exercises all three OS profiles against temporary fixtures.
 
 ## Install
@@ -180,6 +188,7 @@ This repository follows the open [Agent Skills](https://agentskills.io) format (
 
 | Agent | Install Command |
 | --- | --- |
+| **Skills CLI** | `npx skills add gy5563/crumbs-pleco` |
 | **Hermes Agent** | `git clone https://github.com/gy5563/crumbs-pleco.git ~/.hermes/skills/system/crumbs-pleco` |
 | **Claude Code** | `git clone https://github.com/gy5563/crumbs-pleco.git ~/.claude/skills/crumbs-pleco` |
 | **Codex** | `git clone https://github.com/gy5563/crumbs-pleco.git ~/.agents/skills/crumbs-pleco` |

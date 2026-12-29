@@ -70,12 +70,11 @@
 
 需要 **Python 3.9+**（只用标准库，无需安装任何依赖）。
 
-```sh
-git clone https://github.com/gy5563/crumbs-pleco.git
-python3 crumbs-pleco/scripts/crumbs_pleco.py scan "Spotify"
-```
+用 Skills CLI 安装 skill：
 
-要安装到 Hermes Agent？见[安装](#安装)——如果 skill 目录已经存在，请使用那里的更新命令，不要直接覆盖 clone。
+```sh
+npx skills add gy5563/crumbs-pleco
+```
 
 然后对 Agent 说：
 
@@ -83,7 +82,16 @@ python3 crumbs-pleco/scripts/crumbs_pleco.py scan "Spotify"
 "Clean up the leftover files from an app I already uninstalled"
 ```
 
-也可以直接运行扫描脚本：
+或者 clone 后直接运行扫描脚本：
+
+```sh
+git clone https://github.com/gy5563/crumbs-pleco.git
+python3 crumbs-pleco/scripts/crumbs_pleco.py scan "Spotify"
+```
+
+要安装到 Hermes Agent？见[安装](#安装)——如果 skill 目录已经存在，请使用那里的更新命令，不要直接覆盖 clone。
+
+常用命令：
 
 | 命令 | 作用 |
 | --- | --- |
@@ -107,6 +115,7 @@ python3 scripts/crumbs_pleco.py scan "Recordly"
 报告会把候选文件分组：
 
 - **Still Installed** — App bundle 或安装记录仍然存在；先卸载它，或有意识地把它一起移走。
+- **IDs matched / Vendors inferred** — 本次匹配使用的标识符和厂商线索。
 - **Candidate Files** — 按 `HIGH` / `MEDIUM` / `LOW` 分级，并显示 owner、大小、类别、完整路径和风险提示。
 - **Skipped (Permission Denied)** — 进程无法读取的路径（例如 macOS TCC 保护的 `~/Library/Cookies`）。
 - 视情况还会出现 **Running Processes**、**Sibling Apps From Same Vendor**、**Vendor Uninstaller Found** 和 **Installer / Package Receipts**。
@@ -170,8 +179,7 @@ python3 scripts/orphan_scan.py --known Antigravity --known agy --include-low
 - **识别仍安装的 App** — macOS 读取 `Info.plist` bundle，Windows 读取注册表卸载项，Linux 解析 `.desktop`、dpkg/rpm/pacman、Flatpak 和 Snap，避免把已安装 App 误报为残留。
 - **可信度 + 风险提示** — HIGH / MEDIUM / LOW 三级；共享厂商目录受保护，`Documents` 命中最多 MEDIUM，iCloud 数据、kext/驱动/HAL 插件为 LOW，Windows 注册表项只报告、从不自动删除。
 - **无名称孤儿扫描** — `orphan_scan.py` 枚举扫描根目录下不匹配已安装 App、CLI 二进制或已知 dev 缓存的顶层条目，并把 CLI/dev 工具标为 LOW 仅供参考。
-- **各平台可逆清理** — macOS 移到 `~/.Trash`，Linux 使用 FreeDesktop `.trashinfo`，Windows 通过 PowerShell 移到回收站；白名单会拒绝扫描根目录、受保护系统名和 root 拥有的 POSIX 文件。
-- **安全清理顺序** — 先把运行中的进程退出、卸载 LaunchAgent/systemd 单元，再移动它们的文件；VPN、虚拟机、杀毒软件和内核扩展优先使用厂商卸载器；Windows 注册表项必须手动导出后再删除。
+- **各平台可逆、按顺序清理** — macOS 移到 `~/.Trash`，Linux 使用 FreeDesktop `.trashinfo`，Windows 通过 PowerShell 移到回收站；白名单会拒绝扫描根目录、受保护系统名和 root 拥有的 POSIX 文件。清理前先退出进程并卸载 LaunchAgent/systemd 单元；Windows 注册表项需手动导出后再删除。
 - **零依赖** — Python 3.9+ 标准库脚本；自测会用临时 fixture 覆盖三种系统配置。
 
 ## 安装
@@ -180,6 +188,7 @@ python3 scripts/orphan_scan.py --known Antigravity --known agy --include-low
 
 | Agent | 安装命令 |
 | --- | --- |
+| **Skills CLI** | `npx skills add gy5563/crumbs-pleco` |
 | **Hermes Agent** | `git clone https://github.com/gy5563/crumbs-pleco.git ~/.hermes/skills/system/crumbs-pleco` |
 | **Claude Code** | `git clone https://github.com/gy5563/crumbs-pleco.git ~/.claude/skills/crumbs-pleco` |
 | **Codex** | `git clone https://github.com/gy5563/crumbs-pleco.git ~/.agents/skills/crumbs-pleco` |
